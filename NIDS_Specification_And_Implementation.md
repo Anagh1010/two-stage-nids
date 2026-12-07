@@ -434,7 +434,7 @@ The companion prototype application (`app/soc_dashboard.py`) is structured acros
 | LightGBM | 81.98% | 0.6503 | 73.04% | 0.5297 | 0.7704 | 0.9837 | 0.9880 | 0.46 ms |
 | Random Forest | 79.34% | 0.6264 | 71.90% | 0.5221 | 0.7636 | 0.9830 | 0.9872 | 12.38 ms |
 | PyTorch DeepMLP | 78.21% | 0.5808 | 68.94% | 0.4641 | 0.7317 | 0.9830 | 0.9873 | 0.09 ms |
-| Logistic Regression | 68.47% | 0.4309 | 62.37% | 0.3624 | 0.6892 | 0.9686 | 0.9762 | 0.05 ms |
+| Logistic Regression | 68.56% | 0.4309 | 62.46% | 0.3624 | 0.6897 | 0.9686 | 0.9762 | 0.05 ms |
 
 - **SMOTE Ablation:** Tempered class-weighted XGBoost (`0.5426` Test Macro-F1) outperformed SMOTE-oversampled XGBoost (`0.5140`).
 
@@ -450,7 +450,9 @@ The companion prototype application (`app/soc_dashboard.py`) is structured acros
 
 ### Controlled 4-Family Zero-Day Holdout Results
 
-| Held-Out Family (Test n) | AE AUROC vs. Normal | Flagged `UNKNOWN_ANOMALY` (@2% / @5%) | Mislabeled Known Family (@2%) | Known Relabeled Unknown (Cost) | Total Alerted (@2% / @5%) |
+*Evaluated on the untouched official test set using validation-calibrated thresholds (yielding ~8–9% system FPR on the shifted test set at the 2% validation budget, and ~18–19% at the 5% validation budget).*
+
+| Held-Out Family (Test n) | AE AUROC vs. Normal | Flagged `UNKNOWN_ANOMALY` (2% / 5% Val Budget) | Mislabeled Known Family (2% Val Budget) | Known Relabeled Unknown (Cost) | Total Alerted (2% / 5% Val Budget) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Backdoor** (583) | **0.9622** | **41.85% / 84.56%** | 57.12% | **6.21%** | **98.97% / 99.66%** |
 | **Analysis** (677) | **0.9762** | **37.52% / 84.64%** | 61.00% | **6.09%** | **98.52% / 100.0%** |
