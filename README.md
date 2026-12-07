@@ -2,7 +2,7 @@
 
 **Domain 6 — AI for Cybersecurity and Threat Intelligence (B.Tech Project)**
 
-An end-to-end **additive two-stage cascaded NIDS** trained on the official **UNSW-NB15** benchmark (`175,341` training / `82,332` untouched official testing flows; 49 telemetry features → 201 transformed `float32` dimensions):
+An end-to-end **additive two-stage cascaded NIDS** trained on the official **UNSW-NB15** benchmark (`175,341` training / `82,332` untouched official testing flows; 49 telemetry features → 201 transformed `float32` dimensions; duplicate-free `StratifiedGroupKFold` validation split):
 
 - **Stage 1 (Known-Attack Classification):** Optuna-tuned **XGBoost** (benchmarked against Logistic Regression, Random Forest, LightGBM, PyTorch DeepMLP, and a controlled SMOTE ablation) classifying flows into `Normal` + 9 attack families with **TreeSHAP** per-alert explanations.
 - **Stage 2 (Benign-Only Anomaly Safety Net & Relabeling):** **PyTorch Bottleneck Autoencoder** (benchmarked against Isolation Forest) trained strictly on `Normal` flows to catch unseen zero-days missed by Stage 1 and upgrade uncertain, high-MSE Stage 1 alerts to `UNKNOWN_ANOMALY` (with per-feature MSE explanations) without ever cancelling a Stage 1 alert.
@@ -10,11 +10,27 @@ An end-to-end **additive two-stage cascaded NIDS** trained on the official **UNS
 
 ---
 
-## Complete Reproduction Guide (From Scratch)
+## What Is Committed vs. Ignored in Git
 
-Because raw UNSW-NB15 CSVs and trained model binaries (`>100 MB`) are excluded via `.gitignore`, follow the steps below after cloning to download the dataset, regenerate every model and metric, and launch the dashboard.
+| Artifact | Committed in Git? | Notes |
+|---|:---:|---|
+| `data/raw/UNSW_NB15_{training,testing}-set.csv`, `NUSW-NB15_features.csv` | **Yes** (~46 MB) | Official UNSW-NB15 split included — **no external dataset download needed** |
+| `data/processed/dashboard_replay_{standard,zeroday}.parquet` | **Yes** (~2.4 MB) | Precomputed replay + XAI caches for instant dashboard launch |
+| `models/xgboost_stage1_zeroday_backdoor.joblib` | **Yes** (~5.7 MB) | Only model file required by `app/soc_dashboard.py` |
+| `results/metrics/*` & `results/plots/*` | **Yes** (~2 MB) | All frozen benchmark tables, recalibration & zero-day CSVs/JSONs, and report figures |
+| `models/preprocessor.joblib`, `xgboost_stage1.joblib`, `lightgbm_stage1.joblib`, `baselines_stage1.joblib` (133 MB), `mlp_stage1_*.pt`, `autoencoder_stage2.pt`, `isoforest_stage2.joblib` | **No** (`.gitignore`) | Excluded to keep repo light & under GitHub's 100 MB limit; regenerated automatically via `nids-full final` |
+| `data/processed/splits.npz`, `test_raw.parquet`, `metadata.json` | **No** (`.gitignore`) | Fast-to-regenerate intermediates created in ~6 s by `src/preprocessing.py` |
 
-### Step 1: Clone & Set Up Python 3.12 Environment
+---
+
+## Replicating on Another Machine
+
+### Checklist Before Running
+1. **Python 3.12** (recommended `3.12.12` via `pyenv`, matching `.python-version`).
+2. **macOS Apple Silicon only:** install OpenMP (`brew install libomp`) so `xgboost` and `lightgbm` load cleanly.
+3. **~2 GB free disk space** & **8 GB+ RAM** (all training runs locally on CPU/MPS in ~10–12 minutes).
+
+### Step 1: Clone & Set Up the Virtual Environment
 
 ```bash
 git clone <your-repo-url>
@@ -23,8 +39,8 @@ cd btech-project
 # macOS Apple Silicon only: ensure OpenMP is installed for XGBoost & LightGBM
 brew install libomp
 
-# Select Python 3.12.12 via pyenv (install first if not already installed)
-pyenv install 3.12.12
+# Select Python 3.12.12 via pyenv (installs if missing, skips if already installed)
+pyenv install -s 3.12.12
 pyenv local 3.12.12
 
 # Create and activate the virtual environment
@@ -36,22 +52,18 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### Step 2: Download the Official UNSW-NB15 Dataset
+### Step 2A: Launch the Dashboard Immediately (Zero Training Required)
 
-1. Download the official **UNSW-NB15** dataset from the Australian Centre for Cyber Security (UNSW Canberra):
-   - Official source: <https://research.unsw.edu.au/projects/unsw-nb15-dataset>
-   - *(Alternative mirror: Kaggle UNSW-NB15 — note that some Kaggle mirrors swap the training and testing filenames; our loader in `src/preprocessing.py` automatically detects and swaps them back via row-count assertions.)*
-2. Place these **3 files** into `data/raw/`:
-   ```text
-   data/raw/
-   ├── UNSW_NB15_training-set.csv   # 175,341 rows (official training partition)
-   ├── UNSW_NB15_testing-set.csv    #  82,332 rows (official testing partition)
-   └── NUSW-NB15_features.csv       # Official feature descriptions (used for XAI text)
-   ```
+Because `dashboard_replay_*.parquet`, `xgboost_stage1_zeroday_backdoor.joblib`, and `results/metrics/*` are already committed, you can view the live 3-tab SOC dashboard right away:
 
-### Step 3: Run the Full Pipeline to Regenerate All Models, Metrics & Caches
+```bash
+.venv/bin/streamlit run app/soc_dashboard.py
+# or: source btp-commands.zsh && nids-dash
+```
 
-You can run the **entire pipeline in one command** using the shell helper:
+### Step 2B: Re-Run the Entire Pipeline From Scratch (Regenerates All Ignored Models & Splits)
+
+Because the 3 official UNSW-NB15 CSVs are already in `data/raw/`, no dataset download is needed. Run everything in one command:
 
 ```zsh
 source btp-commands.zsh
@@ -62,7 +74,7 @@ nids-full final          # Full reproduction (~10-12 min on Apple Silicon CPU)
 Or run each stage **manually step-by-step**:
 
 ```bash
-# 1. Leakage-free preprocessing (BOM-safe, swap-guarded, 7 flow ratios, train-only fit -> 201 dims)
+# 1. Leakage-free preprocessing (BOM-safe, swap-guarded, 7 flow ratios, StratifiedGroupKFold -> 201 dims)
 #    Produces: models/preprocessor.joblib, data/processed/{splits.npz, metadata.json, test_raw.parquet}
 .venv/bin/python -m src.preprocessing --config configs/final.yaml
 
@@ -91,17 +103,15 @@ Or run each stage **manually step-by-step**:
 .venv/bin/python -m src.run_notebook notebooks/02_error_analysis.ipynb
 ```
 
-### Step 4: Verify Tests & Launch the Dashboard
+### Step 3: Run Verification Tests & Terminal Metrics
 
 ```bash
-# Run all 10 automated tests (BOM/swap guards, zero leakage, <50ms latency, XAI, monotonicity)
+# Run all 11 automated tests (requires Step 2B first so all model binaries exist locally)
 .venv/bin/pytest -v
 
-# Launch the 3-tab Interactive Streamlit SOC Alert Dashboard (http://localhost:8501)
-.venv/bin/streamlit run app/soc_dashboard.py
+# Pretty-print all 6 benchmark, recalibration & zero-day CSV tables
+source btp-commands.zsh && nids-metrics
 ```
-
-*(If you sourced `btp-commands.zsh`, you can also use `nids-metrics` to pretty-print all benchmark CSV tables in your terminal, `nids-test` to run pytest, and `nids-dash` to launch the dashboard.)*
 
 ---
 
@@ -113,5 +123,5 @@ Or run each stage **manually step-by-step**:
 - `notebooks/01_eda_and_audit.ipynb` — Partition integrity, class shift, duplicate/overlap, unseen categories (`ACC`, `CLO`), and log1p skewness audit.
 - `notebooks/02_error_analysis.ipynb` — Hard overlapping classes, Benign-vs-Fuzzers false alarms, global SHAP summary, LIME vs. TreeSHAP cross-check, and zero-day ROC/MSE plots.
 - `results/metrics/` & `results/plots/` — Benchmark CSVs/JSONs and publication-ready figures.
-- `tests/` — Automated pipeline & inference verification suite (`10/10` passing).
+- `tests/` — Automated pipeline & inference verification suite (`11/11` passing).
 - `NIDS_Specification_And_Implementation.md` — Full technical specification, architecture blueprint, and verified experimental results.
