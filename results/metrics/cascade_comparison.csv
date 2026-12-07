@@ -1,0 +1,7 @@
+Budget,Architecture,Val_DR,Val_FPR,Test_DR,Test_Precision,Test_F1,Test_FPR,Test_Routed_to_S2_%
+fpr_2pct,stage1_alone,0.9175,0.02,0.9287,0.9255,0.9271,0.0916,0.0
+fpr_2pct,cascade_autoencoder,0.9082,0.02,0.9239,0.9256,0.9248,0.0909,58.88
+fpr_2pct,cascade_isoforest,0.9069,0.02,0.92,0.9263,0.9231,0.0897,58.88
+fpr_5pct,stage1_alone,0.9531,0.05,0.9601,0.8699,0.9128,0.1759,0.0
+fpr_5pct,cascade_autoencoder,0.942,0.05,0.9537,0.8703,0.9101,0.1742,55.23
+fpr_5pct,cascade_isoforest,0.9409,0.05,0.9485,0.8765,0.9111,0.1637,55.23

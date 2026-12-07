@@ -1,0 +1,133 @@
+{
+  "train_rows": 175341,
+  "test_rows": 82332,
+  "missing_train": 0,
+  "missing_test": 0,
+  "train_duplicates": 74301,
+  "test_duplicates": 28386,
+  "train_test_exact_overlap_rows": 8541,
+  "categorical_audit": {
+    "proto": {
+      "train_unique": 133,
+      "test_unique": 131,
+      "unseen_in_train": []
+    },
+    "service": {
+      "train_unique": 13,
+      "test_unique": 13,
+      "unseen_in_train": []
+    },
+    "state": {
+      "train_unique": 9,
+      "test_unique": 7,
+      "unseen_in_train": [
+        "ACC",
+        "CLO"
+      ]
+    }
+  },
+  "top_10_skewed_features": {
+    "trans_depth": {
+      "Skew Before": 167.34,
+      "Skew After Signed-Log1p": 2.92
+    },
+    "response_body_len": {
+      "Skew Before": 76.34,
+      "Skew After Signed-Log1p": 4.17
+    },
+    "sbytes": {
+      "Skew Before": 45.3,
+      "Skew After Signed-Log1p": 1.17
+    },
+    "sloss": {
+      "Skew Before": 44.75,
+      "Skew After Signed-Log1p": 1.38
+    },
+    "dloss": {
+      "Skew Before": 41.38,
+      "Skew After Signed-Log1p": 1.79
+    },
+    "spkts": {
+      "Skew Before": 40.22,
+      "Skew After Signed-Log1p": 1.12
+    },
+    "dbytes": {
+      "Skew Before": 39.76,
+      "Skew After Signed-Log1p": 0.37
+    },
+    "dpkts": {
+      "Skew Before": 36.76,
+      "Skew After Signed-Log1p": 0.78
+    },
+    "dinpkt": {
+      "Skew Before": 29.68,
+      "Skew After Signed-Log1p": 0.9
+    },
+    "djit": {
+      "Skew Before": 29.54,
+      "Skew After Signed-Log1p": 0.85
+    }
+  },
+  "class_distribution": {
+    "Normal": {
+      "Train Count": 56000,
+      "Train %": 31.94,
+      "Test Count": 37000,
+      "Test %": 44.94
+    },
+    "Generic": {
+      "Train Count": 40000,
+      "Train %": 22.81,
+      "Test Count": 18871,
+      "Test %": 22.92
+    },
+    "Exploits": {
+      "Train Count": 33393,
+      "Train %": 19.04,
+      "Test Count": 11132,
+      "Test %": 13.52
+    },
+    "Fuzzers": {
+      "Train Count": 18184,
+      "Train %": 10.37,
+      "Test Count": 6062,
+      "Test %": 7.36
+    },
+    "DoS": {
+      "Train Count": 12264,
+      "Train %": 6.99,
+      "Test Count": 4089,
+      "Test %": 4.97
+    },
+    "Reconnaissance": {
+      "Train Count": 10491,
+      "Train %": 5.98,
+      "Test Count": 3496,
+      "Test %": 4.25
+    },
+    "Analysis": {
+      "Train Count": 2000,
+      "Train %": 1.14,
+      "Test Count": 677,
+      "Test %": 0.82
+    },
+    "Backdoor": {
+      "Train Count": 1746,
+      "Train %": 1.0,
+      "Test Count": 583,
+      "Test %": 0.71
+    },
+    "Shellcode": {
+      "Train Count": 1133,
+      "Train %": 0.65,
+      "Test Count": 378,
+      "Test %": 0.46
+    },
+    "Worms": {
+      "Train Count": 130,
+      "Train %": 0.07,
+      "Test Count": 44,
+      "Test %": 0.05
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "sampling_strategy": {
+    "Analysis": 6000,
+    "Backdoor": 6000,
+    "Shellcode": 6000,
+    "Worms": 6000
+  },
+  "train_rows_before": 140272,
+  "train_rows_after_smote": 160265,
+  "class_weighted_xgboost": {
+    "val_macro_f1": 0.6620531861430072,
+    "test_macro_f1": 0.5425808818383663,
+    "test_mcc": 0.6654716368286768,
+    "test_fpr": 0.32878378378378376,
+    "rare_class_test_recall": {
+      "Analysis": 0.13146233382570163,
+      "Backdoor": 0.2144082332761578,
+      "Shellcode": 0.9259259259259259,
+      "Worms": 0.7727272727272727
+    }
+  },
+  "smote_xgboost": {
+    "val_macro_f1": 0.6268362902155855,
+    "test_macro_f1": 0.5139711913722016,
+    "test_mcc": 0.6931747126745199,
+    "test_fpr": 0.2691081081081081,
+    "rare_class_test_recall": {
+      "Analysis": 0.013293943870014771,
+      "Backdoor": 0.31046312178387653,
+      "Shellcode": 0.8835978835978836,
+      "Worms": 0.7045454545454546
+    }
+  }
+}

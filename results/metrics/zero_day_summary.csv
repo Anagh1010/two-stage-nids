@@ -1,0 +1,5 @@
+Holdout_Family,Test_Support,Top_S1_Mislabel,AE_AUROC_vs_Normal,IF_AUROC_vs_Normal,Flagged_Unknown_AE_%@2%,Mislabeled_KnownFam_%@2%,Known_Relabeled_Unknown_%@2%,Total_Alerted_%@2%,System_FPR_%@2%,Flagged_Unknown_AE_%@5%,Total_Alerted_%@5%
+Backdoor,583,DoS (290),0.9622,0.8185,41.85,57.12,6.21,98.97,8.62,84.56,99.66
+Shellcode,378,Fuzzers (140),0.5689,0.609,0.26,72.75,7.8,73.02,8.15,1.59,88.89
+Analysis,677,DoS (354),0.9762,0.8102,37.52,61.0,6.09,98.52,8.16,84.64,100.0
+Reconnaissance,3496,Shellcode (2321),0.6627,0.6246,3.03,76.06,7.69,79.09,9.0,9.53,93.94

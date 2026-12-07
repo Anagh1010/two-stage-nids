@@ -1,0 +1,50 @@
+seed: 42
+
+data:
+  train_path: data/raw/UNSW_NB15_training-set.csv
+  test_path: data/raw/UNSW_NB15_testing-set.csv
+  features_desc_path: data/raw/NUSW-NB15_features.csv
+  val_size: 0.20
+  expected_train_rows: 175341
+  expected_test_rows: 82332
+
+stage1:
+  optuna_trials: 4
+  rf_n_estimators: 60
+  rf_max_depth: 20
+  mlp_epochs: 6
+  mlp_batch_size: 512
+  mlp_lr: 0.001
+  mlp_patience: 3
+  run_smote_ablation: true
+  smote_sample_cap: 15000
+
+stage2:
+  ae_epochs: 10
+  ae_batch_size: 256
+  ae_lr: 0.001
+  ae_patience: 4
+  ae_hidden_dims: [64, 32, 16]
+  iforest_n_estimators: 80
+
+cascade:
+  fpr_budgets: [0.01, 0.02, 0.05]
+  default_fpr_budget: 0.02
+  default_tau_conf: 0.65
+  primary_zero_day_class: Backdoor
+  zero_day_classes:
+    - Backdoor
+    - Shellcode
+    - Analysis
+    - Reconnaissance
+  severity_high:
+    - DoS
+    - Exploits
+    - Backdoor
+    - Shellcode
+    - Worms
+  severity_medium:
+    - Fuzzers
+    - Reconnaissance
+    - Analysis
+    - Generic

@@ -1,0 +1,5 @@
+Target_FPR_Budget,Architecture,Eval_Half_DR,Eval_Half_Precision,Eval_Half_F1,Eval_Half_FPR
+fpr_2pct,Stage 1 Alone (Target-Recalibrated),0.8803,0.9801,0.9275,0.0219
+fpr_2pct,Cascade Autoencoder (Target-Recalibrated),0.8747,0.9793,0.9241,0.0226
+fpr_5pct,Stage 1 Alone (Target-Recalibrated),0.9091,0.952,0.93,0.0562
+fpr_5pct,Cascade Autoencoder (Target-Recalibrated),0.9022,0.9537,0.9272,0.0537
