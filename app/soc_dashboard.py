@@ -30,39 +30,107 @@ from src.config import (
 )
 
 st.set_page_config(
-    page_title="Hybrid NIDS — Explainable SOC Alert Dashboard",
-    page_icon="🛡️",
+    page_title="Hybrid NIDS — SOC Dashboard",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Subtle SOC styling
+# Minimal, low-noise UI styling (adapts cleanly to both light & dark themes)
 st.markdown(
     """
     <style>
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
+        max-width: 1400px;
+    }
+    h1 {
+        font-size: 1.65rem !important;
+        font-weight: 600 !important;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.15rem !important;
+    }
+    h2, h3 {
+        font-weight: 600 !important;
+        letter-spacing: -0.01em;
+    }
+    div[data-testid="stMetric"] {
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        background-color: rgba(128, 128, 128, 0.04);
+    }
+    div[data-testid="stMetricLabel"] {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.75;
+    }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.55rem;
+        font-weight: 600;
+    }
+    .event-strip {
+        border: 1px solid rgba(128, 128, 128, 0.22);
+        border-radius: 8px;
+        padding: 0.7rem 1rem;
+        background-color: rgba(128, 128, 128, 0.03);
+        font-size: 0.88rem;
+        line-height: 1.6;
+        margin-top: 0.5rem;
+    }
+    .badge {
+        padding: 2px 9px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 0.76rem;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        display: inline-block;
+        border: 1px solid transparent;
+    }
     .badge-benign {
-        background-color: #064e3b; color: #6ee7b7; padding: 3px 10px;
-        border-radius: 999px; font-weight: 700; font-size: 0.85rem; display: inline-block;
+        background-color: rgba(16, 185, 129, 0.12);
+        color: #10b981;
+        border-color: rgba(16, 185, 129, 0.35);
     }
     .badge-known {
-        background-color: #7f1d1d; color: #fca5a5; padding: 3px 10px;
-        border-radius: 999px; font-weight: 700; font-size: 0.85rem; display: inline-block;
+        background-color: rgba(239, 68, 68, 0.12);
+        color: #ef4444;
+        border-color: rgba(239, 68, 68, 0.35);
     }
     .badge-suspected {
-        background-color: #881337; color: #fda4af; padding: 3px 10px;
-        border-radius: 999px; font-weight: 700; font-size: 0.85rem; display: inline-block;
+        background-color: rgba(225, 29, 72, 0.12);
+        color: #f43f5e;
+        border-color: rgba(225, 29, 72, 0.35);
     }
     .badge-unknown {
-        background-color: #78350f; color: #fcd34d; padding: 3px 10px;
-        border-radius: 999px; font-weight: 700; font-size: 0.85rem; display: inline-block;
+        background-color: rgba(245, 158, 11, 0.12);
+        color: #f59e0b;
+        border-color: rgba(245, 158, 11, 0.35);
     }
-    .sev-high { color: #f87171; font-weight: 700; }
-    .sev-medium { color: #fbbf24; font-weight: 700; }
-    .sev-low { color: #34d399; font-weight: 600; }
+    .meta-sep {
+        opacity: 0.35;
+        margin: 0 0.5rem;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def _style_fig(fig: go.Figure, title: str | None = None) -> go.Figure:
+    """Apply clean, minimal Plotly styling."""
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(size=12),
+        title=dict(text=title, font=dict(size=13)) if title else None,
+        margin=dict(l=10, r=10, t=36, b=10),
+    )
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(gridcolor="rgba(128,128,128,0.14)", zeroline=False)
+    return fig
 
 
 @st.cache_data
@@ -126,12 +194,12 @@ def load_model_thresholds() -> dict[str, Any]:
 
 def _status_badge_html(status: str, label: str) -> str:
     if status == "KNOWN_ATTACK":
-        return f'<span class="badge-known">[KNOWN ATTACK: {label}]</span>'
+        return f'<span class="badge badge-known">Known Attack: {label}</span>'
     if status == "SUSPECTED_ATTACK":
-        return f'<span class="badge-suspected">[SUSPECTED ATTACK: {label}]</span>'
+        return f'<span class="badge badge-suspected">Suspected Attack: {label}</span>'
     if status == "UNKNOWN_ANOMALY":
-        return '<span class="badge-unknown">[UNKNOWN ANOMALY — POTENTIAL ZERO-DAY]</span>'
-    return '<span class="badge-benign">[BENIGN]</span>'
+        return '<span class="badge badge-unknown">Unknown Anomaly — Potential Zero-Day</span>'
+    return '<span class="badge badge-benign">Benign</span>'
 
 
 def _build_stream_order(df: pd.DataFrame, mode_key: str, seed: int = 42) -> list[int]:
@@ -226,17 +294,17 @@ def _evaluate_stream_slice(
 # ==============================================================================
 thr_info = load_model_thresholds()
 
-st.sidebar.title("🛡️ SOC Control Panel")
+st.sidebar.markdown("### Control Panel")
 sim_mode_label = st.sidebar.radio(
-    "Detection Engine Mode",
+    "Engine Mode",
     options=[
         "Standard 10-Class Mode",
         "Zero-Day Simulation (Backdoor Holdout)",
     ],
     index=0,
     help=(
-        "Zero-Day Simulation loads the Stage 1 model trained WITHOUT any Backdoor "
-        "flows so you can verify Stage 2 catching unseen Backdoor bursts live."
+        "Zero-Day Simulation loads the Stage 1 model trained without Backdoor "
+        "flows to demonstrate Stage 2 catching unseen Backdoor bursts live."
     ),
 )
 mode_key = "zeroday" if "Zero-Day" in sim_mode_label else "standard"
@@ -259,7 +327,8 @@ default_s2_5pct = float(ae_thr_map.get("fpr_5pct", 0.25))
 
 _init_session_state(replay_df, mode_key, default_s1_2pct, default_s2_2pct)
 
-st.sidebar.markdown("### 🎛️ Operational Thresholds (Live)")
+st.sidebar.divider()
+st.sidebar.markdown("#### Thresholds")
 pcol1, pcol2 = st.sidebar.columns(2)
 if pcol1.button("Preset: 2% FPR", width="stretch"):
     st.session_state["tau_s1"] = round(default_s1_2pct, 3)
@@ -317,25 +386,25 @@ y_pool_bin = replay_df["label"].to_numpy()
 pool_dr = float(pool_eval["final_is_attack"][y_pool_bin == 1].mean())
 pool_fpr = float(pool_eval["final_is_attack"][y_pool_bin == 0].mean())
 st.sidebar.caption(
-    f"**Live Replay Pool Trade-off:** Detection Rate `{pool_dr*100:.1f}%` | "
-    f"Benign FPR `{pool_fpr*100:.2f}%`"
+    f"Replay pool: DR `{pool_dr*100:.1f}%` · Benign FPR `{pool_fpr*100:.2f}%`"
 )
 
-st.sidebar.markdown("### ▶️ Live Stream Playback")
+st.sidebar.divider()
+st.sidebar.markdown("#### Stream Playback")
 playback_ms = st.sidebar.slider(
-    "Stream Delay (ms / tick)", min_value=10, max_value=500, value=150, step=10
+    "Delay (ms / tick)", min_value=10, max_value=500, value=150, step=10
 )
 batch_step = st.sidebar.slider("Flows per Tick", min_value=1, max_value=25, value=5, step=1)
 
 c_play, c_step, c_reset = st.sidebar.columns(3)
 if c_play.button(
-    "⏸ Pause" if st.session_state["is_streaming"] else "▶ Stream",
+    "Pause" if st.session_state["is_streaming"] else "Stream",
     width="stretch",
 ):
     st.session_state["is_streaming"] = not st.session_state["is_streaming"]
     st.rerun()
 
-if c_step.button("⏭ Step", width="stretch"):
+if c_step.button("Step", width="stretch"):
     cur = st.session_state["cursor"]
     q = st.session_state["stream_queue"]
     nxt = q[cur : cur + batch_step]
@@ -343,7 +412,7 @@ if c_step.button("⏭ Step", width="stretch"):
         st.session_state["ingested_indices"].extend(nxt)
         st.session_state["cursor"] = cur + len(nxt)
 
-if c_reset.button("↺ Reset", width="stretch"):
+if c_reset.button("Reset", width="stretch"):
     st.session_state["is_streaming"] = False
     st.session_state["stream_queue"] = _build_stream_order(replay_df, mode_key, seed=42)
     st.session_state["ingested_indices"] = st.session_state["stream_queue"][:40]
@@ -351,9 +420,9 @@ if c_reset.button("↺ Reset", width="stretch"):
     st.session_state["injected_count"] = 0
 
 burst_btn_label = (
-    "🚨 Inject Unseen Backdoor Burst (+25 flows)"
+    "Inject Unseen Backdoor Burst (+25)"
     if mode_key == "zeroday"
-    else "⚡ Inject Backdoor Burst (+25 flows)"
+    else "Inject Backdoor Burst (+25)"
 )
 if st.sidebar.button(
     burst_btn_label,
@@ -368,10 +437,10 @@ if st.sidebar.button(
         st.session_state["injected_count"] = st.session_state.get("injected_count", 0) + len(burst)
 
 # Header
-st.title("🛡️ Two-Stage Cascaded Hybrid NIDS — Explainable SOC Dashboard")
+st.title("Hybrid NIDS — SOC Dashboard")
 st.caption(
-    f"Active Engine: **{sim_mode_label}** | Stage 1: Tuned XGBoost + TreeSHAP | "
-    "Stage 2: Benign-Only PyTorch Autoencoder + Per-Feature MSE Attribution"
+    f"Mode: {sim_mode_label} · Stage 1: XGBoost + TreeSHAP · "
+    "Stage 2: Benign-Only Autoencoder + Per-Feature MSE"
 )
 
 # Evaluate currently ingested stream rows with live thresholds
@@ -386,9 +455,9 @@ stream_df = _evaluate_stream_slice(
 
 tab1, tab2, tab3 = st.tabs(
     [
-        "📡 Tab 1 — Live Flow Stream & Alert Feed",
-        "🔍 Tab 2 — Alert Explainability Inspector (XAI)",
-        "📊 Tab 3 — Model Benchmarks & System Limitations",
+        "Live Stream",
+        "Alert Inspector (XAI)",
+        "Benchmarks & Limitations",
     ]
 )
 
@@ -407,30 +476,35 @@ with tab1:
     )
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Total Ingested Flows", f"{total_flows:,}")
-    k2.metric("Confirmed Threats (Stage 1)", f"{n_known:,}")
+    k1.metric("Ingested Flows", f"{total_flows:,}")
+    k2.metric("Stage 1 Alerts", f"{n_known:,}")
     k3.metric(
-        "Zero-Day / Unknown Alerts (Stage 2)",
+        "Stage 2 Anomalies",
         f"{n_unknown:,}",
-        delta=f"{st.session_state.get('injected_count', 0)} Backdoor injected"
+        delta=f"+{st.session_state.get('injected_count', 0)} injected"
         if st.session_state.get("injected_count", 0) > 0
         else None,
     )
     k4.metric("Observed Benign FPR", f"{obs_fpr:.2f}%", delta=f"{alerts_per_sec:.1f} alerts/s")
 
-    # Latest event highlight banner
+    # Latest event highlight strip
     latest = stream_df.iloc[-1]
     st.markdown(
-        f"**Latest Flow #{int(latest['event_seq'])}** (proto=`{latest['proto']}`, "
-        f"service=`{latest['service']}`, state=`{latest['state']}`, "
-        f"sbytes=`{int(latest['sbytes']):,}`) &nbsp; "
+        '<div class="event-strip">'
+        f"<strong>Latest Flow #{int(latest['event_seq'])}</strong> "
+        f"(<code>{latest['proto']}</code> / <code>{latest['service']}</code> / "
+        f"<code>{latest['state']}</code> / <code>{int(latest['sbytes']):,} B</code>)"
+        '<span class="meta-sep">|</span>'
         + _status_badge_html(latest["status"], latest["predicted_label"])
-        + f" &nbsp; | &nbsp; **Severity:** `{latest['severity']}` &nbsp; | &nbsp; "
-        f"**Top Drivers:** {latest['top_drivers']}",
+        + '<span class="meta-sep">|</span>'
+        f"Severity: <code>{latest['severity']}</code>"
+        '<span class="meta-sep">|</span>'
+        f"Drivers: {latest['top_drivers']}"
+        "</div>",
         unsafe_allow_html=True,
     )
 
-    st.divider()
+    st.markdown("")
 
     # Rolling Timeline Chart
     c_chart, c_pie = st.columns([2.2, 1])
@@ -449,7 +523,7 @@ with tab1:
             "DoS": "#b91c1c",
             "Fuzzers": "#f87171",
             "Reconnaissance": "#fb923c",
-            "Analysis": "#c084fc",
+            "Analysis": "#a855f7",
             "Backdoor": "#e11d48",
             "Shellcode": "#be123c",
             "Worms": "#9f1239",
@@ -460,11 +534,11 @@ with tab1:
             y="flows",
             color="predicted_label",
             color_discrete_map=color_map,
-            title="Rolling Timeline of Detected Categories",
-            labels={"window": f"Stream Window ({win} flows/bin)", "flows": "Flow Count"},
-            height=320,
+            labels={"window": f"Window ({win} flows/bin)", "flows": "Flows"},
+            height=300,
         )
-        fig_tl.update_layout(margin=dict(l=10, r=10, t=40, b=10), legend_title="Category")
+        _style_fig(fig_tl, "Detected Categories Over Stream")
+        fig_tl.update_layout(legend_title=None)
         st.plotly_chart(fig_tl, width="stretch")
 
     with c_pie:
@@ -478,14 +552,13 @@ with tab1:
             color_discrete_map={
                 "BENIGN": "#10b981",
                 "KNOWN_ATTACK": "#ef4444",
-                "SUSPECTED_ATTACK": "#fb7185",
+                "SUSPECTED_ATTACK": "#f43f5e",
                 "UNKNOWN_ANOMALY": "#f59e0b",
             },
-            hole=0.45,
-            title="Cascade Decision Split",
-            height=320,
+            hole=0.52,
+            height=300,
         )
-        fig_pie.update_layout(margin=dict(l=10, r=10, t=40, b=10))
+        _style_fig(fig_pie, "Cascade Decision Split")
         st.plotly_chart(fig_pie, width="stretch")
 
     # Filterable Alert Table
@@ -575,10 +648,15 @@ with tab2:
         row = stream_df[stream_df["event_seq"] == selected_seq].iloc[0]
 
         st.markdown(
-            _status_badge_html(row["status"], row["predicted_label"])
-            + f" &nbsp; **Severity:** `{row['severity']}` &nbsp; | &nbsp; "
-            f"**Ground Truth:** `{row['attack_cat']}` &nbsp; | &nbsp; "
-            f"**Routed to Stage 2:** `{bool(row['routed_to_stage2'])}`",
+            '<div class="event-strip">'
+            + _status_badge_html(row["status"], row["predicted_label"])
+            + '<span class="meta-sep">|</span>'
+            f"Severity: <code>{row['severity']}</code>"
+            '<span class="meta-sep">|</span>'
+            f"Ground Truth: <code>{row['attack_cat']}</code>"
+            '<span class="meta-sep">|</span>'
+            f"Routed to Stage 2: <code>{bool(row['routed_to_stage2'])}</code>"
+            "</div>",
             unsafe_allow_html=True,
         )
 
@@ -594,19 +672,19 @@ with tab2:
                 x="Probability",
                 y="Class",
                 orientation="h",
-                title=f"Stage 1 Class Probabilities (P(Attack)={row['p_attack']:.3f})",
                 color="Probability",
                 color_continuous_scale="Reds",
                 range_x=[0, 1],
-                height=320,
+                height=310,
             )
             fig_prob.add_vline(
                 x=tau_conf,
                 line_dash="dash",
-                line_color="#38bdf8",
+                line_color="#64748b",
                 annotation_text=f"τ_conf={tau_conf:.2f}",
             )
-            fig_prob.update_layout(margin=dict(l=10, r=10, t=40, b=10), coloraxis_showscale=False)
+            _style_fig(fig_prob, f"Stage 1 Class Probabilities (P(Attack)={row['p_attack']:.3f})")
+            fig_prob.update_layout(coloraxis_showscale=False)
             st.plotly_chart(fig_prob, width="stretch")
 
         with col_s2:
@@ -624,33 +702,37 @@ with tab2:
                         "increasing": {"color": "#ef4444"},
                         "decreasing": {"color": "#10b981"},
                     },
-                    title={"text": f"Stage 2 Autoencoder MSE vs. τ_S2 ({tau_s2:.4f})"},
+                    title={"text": f"Stage 2 MSE vs. τ_S2 ({tau_s2:.4f})", "font": {"size": 13}},
                     gauge={
                         "axis": {"range": [0, ref_max]},
                         "bar": {"color": "#f59e0b" if mse_val > tau_s2 else "#10b981"},
                         "steps": [
-                            {"range": [0, tau_s2], "color": "rgba(16, 185, 129, 0.2)"},
-                            {"range": [tau_s2, ref_max], "color": "rgba(239, 68, 68, 0.2)"},
+                            {"range": [0, tau_s2], "color": "rgba(16, 185, 129, 0.14)"},
+                            {"range": [tau_s2, ref_max], "color": "rgba(239, 68, 68, 0.14)"},
                         ],
                         "threshold": {
-                            "line": {"color": "#ef4444", "width": 4},
+                            "line": {"color": "#ef4444", "width": 3},
                             "thickness": 0.85,
                             "value": tau_s2,
                         },
                     },
                 )
             )
-            fig_gauge.update_layout(height=320, margin=dict(l=20, r=20, t=50, b=10))
+            fig_gauge.update_layout(
+                height=310,
+                paper_bgcolor="rgba(0,0,0,0)",
+                margin=dict(l=20, r=20, t=45, b=10),
+            )
             st.plotly_chart(fig_gauge, width="stretch")
             if ae_stats:
                 st.caption(
-                    f"Benign Val Baseline — Median: `{ae_stats.get('median', 0):.4f}`, "
-                    f"P95: `{ae_stats.get('p95', 0):.4f}`, P98: `{ae_stats.get('p98', 0):.4f}`, "
+                    f"Benign Val Baseline — Median: `{ae_stats.get('median', 0):.4f}` · "
+                    f"P95: `{ae_stats.get('p95', 0):.4f}` · P98: `{ae_stats.get('p98', 0):.4f}` · "
                     f"P99: `{ae_stats.get('p99', 0):.4f}`"
                 )
 
         # Primary Feature Drivers (Stage 1 TreeSHAP vs Stage 2 MSE)
-        st.markdown("### 🧠 Primary Feature Drivers")
+        st.markdown("#### Primary Feature Drivers")
         if row["status"] in ("KNOWN_ATTACK", "SUSPECTED_ATTACK"):
             drivers = json.loads(row["stage1_top3_json"])
             drv_df = pd.DataFrame(drivers)
@@ -662,11 +744,10 @@ with tab2:
                     x="shap_value",
                     y="feature",
                     orientation="h",
-                    title=f"Top-3 TreeSHAP Drivers for '{row['predicted_label']}'",
                     color_discrete_sequence=["#ef4444"],
-                    height=240,
+                    height=230,
                 )
-                fig_drv.update_layout(margin=dict(l=10, r=10, t=40, b=10))
+                _style_fig(fig_drv, f"Top-3 TreeSHAP Drivers ({row['predicted_label']})")
                 st.plotly_chart(fig_drv, width="stretch")
             with dcol2:
                 st.dataframe(
@@ -695,11 +776,10 @@ with tab2:
                     x="mse_contribution",
                     y="feature",
                     orientation="h",
-                    title="Top-3 Autoencoder MSE Deviation Features",
                     color_discrete_sequence=["#f59e0b"],
-                    height=240,
+                    height=230,
                 )
-                fig_drv.update_layout(margin=dict(l=10, r=10, t=40, b=10))
+                _style_fig(fig_drv, "Top-3 Autoencoder MSE Deviation Features")
                 st.plotly_chart(fig_drv, width="stretch")
             with dcol2:
                 st.dataframe(
@@ -726,8 +806,8 @@ with tab2:
                     hide_index=True,
                 )
 
-        # Full 42-feature telemetry inspector
-        with st.expander("📋 View Complete 42-Feature Flow Telemetry Footprint"):
+        # Full 49-feature telemetry inspector
+        with st.expander("Complete Flow Telemetry Footprint (49 Features)"):
             excluded_meta = {
                 "attack_cat",
                 "label",
@@ -785,9 +865,9 @@ with tab3:
             y="Score",
             color="Metric",
             barmode="group",
-            title="Stage 1 Multiclass F1 Comparison (Validation vs. Official Test)",
-            height=340,
+            height=320,
         )
+        _style_fig(fig_s1, "Stage 1 Multiclass F1 (Validation vs. Official Test)")
         st.plotly_chart(fig_s1, width="stretch")
 
     if not s1_bin_df.empty:
@@ -817,9 +897,9 @@ with tab3:
             text_auto=txt_fmt,
             color_continuous_scale="Blues",
             labels={"x": "Predicted Class", "y": "True Class", "color": z_title},
-            title=f"XGBoost 10×10 Confusion Matrix ({cm_split.upper()} split)",
-            height=520,
+            height=500,
         )
+        _style_fig(fig_cm, f"XGBoost 10×10 Confusion Matrix ({cm_split.upper()} split)")
         st.plotly_chart(fig_cm, width="stretch")
 
     st.divider()
@@ -837,8 +917,8 @@ with tab3:
         st.markdown("#### Target-Domain Threshold Recalibration (50/50 Stratified Test Split)")
         st.caption(
             "Thresholds (τ_S1, τ_S2) recalibrated on 50% of official test (no model retraining) "
-            "and evaluated on the strictly untouched remaining 50% — confirming that the 2% → ~10% "
-            "FPR shift is threshold drift under UNSW-NB15's train/test distribution shift."
+            "and evaluated on the strictly untouched remaining 50% — consistent with threshold "
+            "shift under UNSW-NB15's train/test distribution shift."
         )
         st.dataframe(recal_df, width="stretch", hide_index=True)
 
@@ -860,9 +940,9 @@ with tab3:
             y="AUROC",
             color="Detector",
             barmode="group",
-            title="Zero-Day Discrimination vs. Normal Traffic (Autoencoder vs. Isolation Forest)",
-            height=340,
+            height=320,
         )
+        _style_fig(fig_zd, "Zero-Day Discrimination vs. Normal Traffic (Autoencoder vs. Isolation Forest)")
         st.plotly_chart(fig_zd, width="stretch")
 
     if smote_json:
