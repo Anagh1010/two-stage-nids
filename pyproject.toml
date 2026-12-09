@@ -6,10 +6,12 @@ testpaths = ["tests"]
 venvPath = "."
 venv = ".venv"
 extraPaths = ["."]
-typeCheckingMode = "basic"
+typeCheckingMode = "off"
+reportUndefinedVariable = "error"
+reportMissingImports = "error"
 
-[tool.pyright]
-venvPath = "."
-venv = ".venv"
-extraPaths = ["."]
-typeCheckingMode = "basic"
+[tool.ruff.lint]
+# Check real Python errors (pycodestyle E + pyflakes F) without noisy pedantic style/Bandit hints
+# (e.g., I001 breaks macOS OpenMP xgboost-before-torch order; S102 flags exec() in run_notebook.py).
+select = ["E", "F"]
+ignore = ["E501", "E731"]

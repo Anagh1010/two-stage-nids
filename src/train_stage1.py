@@ -18,7 +18,7 @@ from lightgbm import LGBMClassifier, early_stopping as lgb_early_stopping
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.utils.class_weight import compute_class_weight, compute_sample_weight
+from sklearn.utils.class_weight import compute_class_weight
 from xgboost import XGBClassifier
 
 from src.config import (

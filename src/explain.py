@@ -15,7 +15,6 @@ import shap
 import torch
 
 from src.config import (
-    ALL_CLASSES,
     DATA_PROCESSED_DIR,
     DATA_RAW_DIR,
     MODELS_DIR,

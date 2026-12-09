@@ -11,7 +11,7 @@ from sklearn.base import BaseEstimator, TransformerMixin
 class SignedLog1pTransformer(BaseEstimator, TransformerMixin):
     """Element-wise signed log1p transform: sign(x) * ln(1 + |x|)."""
 
-    def fit(self, X: Any, y: Any = None) -> "SignedLog1pTransformer":
+    def fit(self, X: Any, y: Any = None) -> SignedLog1pTransformer:
         return self
 
     def transform(self, X: Any) -> np.ndarray:

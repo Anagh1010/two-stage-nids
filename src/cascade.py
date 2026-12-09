@@ -158,7 +158,6 @@ def apply_cascade_thresholds(
     stage1_alert = p_attack >= tau_s1
     known_attack = stage1_alert & (best_attack_prob >= tau_conf)
     low_conf_s1 = stage1_alert & (~known_attack)
-    s1_benign = ~stage1_alert
     routed = ~known_attack
     s2_high = stage2_scores > tau_s2
     stage2_trig = routed & s2_high
