@@ -104,7 +104,7 @@ def _tune_xgboost_multiclass(
             verbose=False,
         )
         preds = np.argmax(clf.predict_proba(X_val), axis=1)
-        score = float(f1_score(y_val, preds, average="macro", zero_division=0))
+        score = float(f1_score(y_val, preds, average="macro", zero_division=0))  # type: ignore[arg-type]
         logger.info(
             "  Optuna trial %d/%d | val Macro-F1=%.4f | depth=%d | lr=%.3f (%.1fs)",
             trial.number + 1,

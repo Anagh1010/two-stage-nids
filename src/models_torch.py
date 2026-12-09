@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import copy
-from typing import Any
+from typing import Any, Literal, overload
 
 import numpy as np
 import torch
-import torch.nn as nn
+from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from src.config import get_torch_device
@@ -301,6 +301,27 @@ def train_autoencoder(
     model.load_state_dict(best_state)
     model.eval()
     return model, history
+
+
+@overload
+def compute_reconstruction_errors(
+    model: BottleneckAutoencoder,
+    X: np.ndarray,
+    batch_size: int = 2048,
+    device: torch.device | None = None,
+    return_per_feature: Literal[False] = False,
+) -> np.ndarray: ...
+
+
+@overload
+def compute_reconstruction_errors(
+    model: BottleneckAutoencoder,
+    X: np.ndarray,
+    batch_size: int = 2048,
+    device: torch.device | None = None,
+    *,
+    return_per_feature: Literal[True],
+) -> tuple[np.ndarray, np.ndarray]: ...
 
 
 @torch.no_grad()

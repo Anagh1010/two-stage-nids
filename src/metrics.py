@@ -46,9 +46,9 @@ def compute_binary_metrics(
     return {
         "threshold": float(threshold),
         "accuracy": float(accuracy_score(y_true, y_pred)),
-        "precision": float(precision_score(y_true, y_pred, zero_division=0)),
-        "recall": float(recall_score(y_true, y_pred, zero_division=0)),
-        "f1": float(f1_score(y_true, y_pred, zero_division=0)),
+        "precision": float(precision_score(y_true, y_pred, zero_division=0)),  # type: ignore[arg-type]
+        "recall": float(recall_score(y_true, y_pred, zero_division=0)),  # type: ignore[arg-type]
+        "f1": float(f1_score(y_true, y_pred, zero_division=0)),  # type: ignore[arg-type]
         "roc_auc": roc_auc,
         "pr_auc": pr_auc,
         "mcc": float(matthews_corrcoef(y_true, y_pred)),
@@ -99,7 +99,7 @@ def compute_multiclass_metrics(
     labels = list(range(n_classes))
 
     prec, rec, f1, sup = precision_recall_fscore_support(
-        y_true, y_pred, labels=labels, zero_division=0
+        y_true, y_pred, labels=labels, zero_division=0  # type: ignore[arg-type]
     )
 
     per_class: dict[str, dict[str, Any]] = {}
@@ -128,9 +128,9 @@ def compute_multiclass_metrics(
 
     return {
         "accuracy": float(accuracy_score(y_true, y_pred)),
-        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),  # type: ignore[arg-type]
         "weighted_f1": float(
-            f1_score(y_true, y_pred, average="weighted", zero_division=0)
+            f1_score(y_true, y_pred, average="weighted", zero_division=0)  # type: ignore[arg-type]
         ),
         "macro_pr_auc": float(np.mean(pr_aucs)) if pr_aucs else 0.0,
         "mcc": float(matthews_corrcoef(y_true, y_pred)),

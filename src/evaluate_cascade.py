@@ -46,9 +46,9 @@ def _binary_summary_from_preds(y_true_bin: np.ndarray, y_pred_bin: np.ndarray) -
     dr = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
     return {
         "detection_rate": dr,
-        "precision": float(precision_score(y_true_bin, y_pred_bin, zero_division=0)),
-        "recall": float(recall_score(y_true_bin, y_pred_bin, zero_division=0)),
-        "f1": float(f1_score(y_true_bin, y_pred_bin, zero_division=0)),
+        "precision": float(precision_score(y_true_bin, y_pred_bin, zero_division=0)),  # type: ignore[arg-type]
+        "recall": float(recall_score(y_true_bin, y_pred_bin, zero_division=0)),  # type: ignore[arg-type]
+        "f1": float(f1_score(y_true_bin, y_pred_bin, zero_division=0)),  # type: ignore[arg-type]
         "fpr": fpr,
         "tn": int(tn),
         "fp": int(fp),
