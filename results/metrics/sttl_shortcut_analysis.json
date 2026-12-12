@@ -1,0 +1,35 @@
+{
+  "train": {
+    "normal_flows": 44800,
+    "share_normal_with_sttl31_pct": 70.52,
+    "attack_flows_with_sttl31": 0,
+    "fpr_all_normals_pct@default_0.50": 8.48,
+    "fpr_sttl31_pct@default_0.50": 0.0,
+    "fpr_other_pct@default_0.50": 28.75,
+    "fpr_all_normals_pct@tau_s1_0.8913": 0.64,
+    "fpr_sttl31_pct@tau_s1_0.8913": 0.0,
+    "fpr_other_pct@tau_s1_0.8913": 2.18
+  },
+  "val": {
+    "normal_flows": 11200,
+    "share_normal_with_sttl31_pct": 70.21,
+    "attack_flows_with_sttl31": 0,
+    "fpr_all_normals_pct@default_0.50": 11.73,
+    "fpr_sttl31_pct@default_0.50": 0.0,
+    "fpr_other_pct@default_0.50": 39.39,
+    "fpr_all_normals_pct@tau_s1_0.8913": 1.5,
+    "fpr_sttl31_pct@tau_s1_0.8913": 0.0,
+    "fpr_other_pct@tau_s1_0.8913": 5.04
+  },
+  "test": {
+    "normal_flows": 37000,
+    "share_normal_with_sttl31_pct": 45.14,
+    "attack_flows_with_sttl31": 0,
+    "fpr_all_normals_pct@default_0.50": 32.88,
+    "fpr_sttl31_pct@default_0.50": 0.0,
+    "fpr_other_pct@default_0.50": 59.93,
+    "fpr_all_normals_pct@tau_s1_0.8913": 7.51,
+    "fpr_sttl31_pct@tau_s1_0.8913": 0.0,
+    "fpr_other_pct@tau_s1_0.8913": 13.68
+  }
+}
